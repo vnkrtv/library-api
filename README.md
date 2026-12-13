@@ -2,7 +2,7 @@
 
 Учебный бэкенд по теме № 9: каталог книг с авторами и категориями,
 личный список чтения, отзывы, рейтинги и персональные рекомендации.
-Python 3.10, FastAPI, Pydantic 2, SQLAlchemy 2, SQLite, Alembic, Redis,
+Python 3.10, FastAPI, Pydantic 2, SQLAlchemy 2, PostgreSQL, Alembic, Redis,
 Uvicorn, Pytest и Docker Compose. Интерфейс для ручной проверки — Swagger UI.
 
 ## Возможности
@@ -16,6 +16,38 @@ Uvicorn, Pytest и Docker Compose. Интерфейс для ручной про
   разрешены, например для повторного чтения или исправления ошибки.
 - Один отзыв с оценкой 1–5 от пользователя на книгу; средний рейтинг.
 - Рекомендации по прочитанным книгам с объяснением.
+
+## Команды Makefile
+
+Команды выполняются из корня проекта; нужен GNU Make.
+
+| Команда | Действие |
+|---|---|
+| `make dev-infra` | Поднять PostgreSQL и Redis в Docker и дождаться готовности |
+| `make run` | Запустить API из `.venv` с автоматической перезагрузкой |
+| `make dev` | Поднять dev-инфраструктуру и запустить API локально |
+| `make dev-infra-stop` | Остановить PostgreSQL и Redis, сохранив данные |
+| `make prod` | Собрать образ и поднять API, PostgreSQL и Redis в Docker без reload |
+| `make stop` | Остановить Compose-приложение, сохранив том с БД |
+| `make logs` | Смотреть логи контейнера API |
+| `make status` | Показать состояние контейнеров |
+| `make help` | Список команд |
+
+Перед первым локальным запуском создайте `.venv` и установите зависимости
+по инструкции ниже. Makefile создаёт `.env`, если он отсутствует, и сохраняет
+существующий файл. Зависимости автоматически не устанавливаются.
+
+В dev используется `compose.dev.yaml`: Redis доступен локальному API
+на `127.0.0.1:6379`. `make run` задаёт адреса PostgreSQL и Redis для этой
+инфраструктуры; экспортированные `DATABASE_URL` и `REDIS_URL` имеют приоритет.
+При прямом запуске Uvicorn настройки читаются из `.env`.
+
+Порты можно менять: `make dev API_PORT=8001 POSTGRES_PORT=5434 REDIS_PORT=6380`.
+Для prod используется основной `compose.yaml`; API доступен на localhost,
+а Redis — внутри Docker-сети. Dev и prod используют один Compose-проект
+и том БД: перед переключением остановите локальный API через Ctrl+C
+и выполните `make stop`. Ctrl+C после `make dev` останавливает только API;
+инфраструктуру останавливает `make dev-infra-stop`.
 
 ## Быстрый запуск через Docker Compose
 
@@ -31,10 +63,13 @@ docker compose ps
 Открыть <http://localhost:8000/docs>. Проверка готовности:
 <http://localhost:8000/health>. OpenAPI: <http://localhost:8000/openapi.json>.
 
-При старте API автоматически создаётся SQLite и выполняется
-`alembic upgrade head`. База хранится в Docker volume `library-data`,
+PostgreSQL автоматически создаёт локальную базу `library` при первом запуске
+Compose. API ждёт готовности БД и выполняет `alembic upgrade head`.
+База хранится в Docker volume `postgres-data`,
 а не внутри эфемерного контейнера. Повторный запуск сохраняет данные.
-Redis доступен только внутри Compose; API слушает loopback хоста.
+Redis доступен только внутри Compose; API и PostgreSQL слушают loopback хоста.
+Учебные реквизиты БД: пользователь `library`, пароль `library`, база `library`.
+Порт PostgreSQL — 5432, меняется через `POSTGRES_PORT`.
 Для другого порта: `API_PORT=8001 docker compose up --build -d`.
 
 ```bash
@@ -44,17 +79,11 @@ docker compose down
 
 Команда `docker compose down -v` **удаляет базу данных**; для обычной
 остановки флаг `-v` не нужен. Смена `JWT_SECRET` делает выданные access-токены
-недействительными. Сам `.env` не коммитится.
+недействительными. Сам `.env` исключён из репозитория.
 
-**Граница проверки этой поставки:** Dockerfile и Compose подготовлены;
-конфигурация Compose проверяется без запуска. Сборка образов и контейнерный
-E2E не выполнялись по ограничению владельца. Локальный E2E использует
-настоящий Uvicorn и SQLite. Redis проверяется через fakeredis с Lua,
-а не через запущенный Redis Server.
+## Запуск API в виртуальном окружении
 
-## Локальный запуск без Docker
-
-Нужен Python 3.10+ с поддержкой `venv`. Проверенная среда — Python 3.10;
+Нужны Python 3.10+ с поддержкой `venv` и PostgreSQL 16;
 точные версии всех зависимостей приведены в requirements-файлах.
 
 ```bash
@@ -62,6 +91,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 python scripts/init_env.py
+docker compose up -d postgres redis
 python -m uvicorn app.main:create_app --factory --reload --no-proxy-headers
 ```
 
@@ -71,7 +101,12 @@ python -m uvicorn app.main:create_app --factory --reload --no-proxy-headers
 Скрипт `init_env.py` создаёт случайный секрет с правами `0600`, не печатает
 его и не перезаписывает существующий `.env`.
 
-Локальная БД: `data/library.db`, создаётся автоматически. Без `REDIS_URL`
+По умолчанию API подключается к
+`postgresql+asyncpg://library:library@127.0.0.1:5432/library`.
+Для другого сервера задайте `DATABASE_URL` в `.env`. Если PostgreSQL
+установлен отдельно, заранее создайте пользователя и базу; схемой управляет
+Alembic при запуске API. Команда Compose выше нужна только для БД и Redis.
+Без `REDIS_URL`
 ограничитель входа работает в памяти процесса. Это режим разработки с одним
 процессом; для нескольких экземпляров нужно общее Redis-хранилище.
 
@@ -134,14 +169,14 @@ python -m uvicorn app.main:create_app --factory --reload --no-proxy-headers
 | `/recommendations` | GET | Текущий пользователь |
 
 У всех путей в таблице префикс `/api/v1`. `/health` отдельно проверяет
-соединение с SQLite. HTTP-обработчики и запросы к БД асинхронные;
+соединение с PostgreSQL. HTTP-обработчики и запросы к БД асинхронные;
 вычисление Argon2 и запуск Alembic вынесены через `asyncio.to_thread`.
 
 Параметры `/books`: `title`, `author`, `category_id`, `year_from`, `year_to`,
 `sort=title|year|-year|id`, `limit=1..100`, `offset>=0`. Границы лет включены.
 Дата книги в этой модели — год издания. Пагинация имеет стабильный
-дополнительный порядок по ID. Поиск подстроки для кириллицы чувствителен
-к регистру из-за правил SQLite; `%` и `_` ищутся буквально.
+дополнительный порядок по ID. Поиск подстроки чувствителен
+к регистру; `%` и `_` ищутся буквально.
 Фильтр `/favorites?status=read` показывает прочитанные книги.
 
 Ответ списка: `{"items": [...], "total": 10, "limit": 20, "offset": 0}`.
@@ -157,20 +192,29 @@ python -m uvicorn app.main:create_app --factory --reload --no-proxy-headers
 
 ## Данные и 3НФ
 
+[Полная ER-схема БД и описание связей](docs/DATABASE.md): поля таблиц,
+ключи, связи 1:N и M:N, ограничения и правила удаления.
+
+Таблицы приложения используют префикс `t_`: `t_user`, `t_book`,
+`t_author`, `t_category`, `t_book_author`, `t_book_category`,
+`t_favorite`, `t_review`, `t_refresh_session`. Служебная таблица
+Alembic сохраняет имя `alembic_version`. Исходная миграция `0001` сразу
+создаёт таблицы с префиксом `t_`.
+
 ```mermaid
 erDiagram
-    users ||--o{ books : creates
-    users ||--o{ authors : creates
-    users ||--o{ categories : creates
-    users ||--o{ refresh_sessions : authenticates
-    users ||--o{ favorites : keeps
-    users ||--o{ reviews : writes
-    books ||--o{ favorites : appears_in
-    books ||--o{ reviews : receives
-    books ||--|{ book_authors : has
-    authors ||--o{ book_authors : contributes
-    books ||--|{ book_categories : has
-    categories ||--o{ book_categories : classifies
+    t_user ||--o{ t_book : creates
+    t_user ||--o{ t_author : creates
+    t_user ||--o{ t_category : creates
+    t_user ||--o{ t_refresh_session : authenticates
+    t_user ||--o{ t_favorite : keeps
+    t_user ||--o{ t_review : writes
+    t_book ||--o{ t_favorite : appears_in
+    t_book ||--o{ t_review : receives
+    t_book ||--o{ t_book_author : has
+    t_author ||--o{ t_book_author : contributes
+    t_book ||--o{ t_book_category : has
+    t_category ||--o{ t_book_category : classifies
 ```
 
 Каждый неключевой атрибут относится к ключу своей таблицы. ФИО автора и
@@ -180,7 +224,7 @@ erDiagram
 повторный отзыв. Рейтинг и количество отзывов вычисляются агрегатным запросом,
 а не дублируются в книге. Жанры автора выводятся через категории его книг.
 
-SQLite внешние ключи включаются для каждого соединения. Удаление книги
+PostgreSQL обеспечивает внешние ключи и ограничения целостности. Удаление книги
 каскадно удаляет её связи, отзывы и избранное. Удаление используемых
 авторов/категорий запрещено до отвязки книг. Существование всех связанных
 ID, непустые и недублирующиеся списки проверяются до записи.
@@ -199,17 +243,14 @@ score = 2 × число общих авторов + число общих кат
 тот же порядок с нулевым score: рейтинг и ID. Отсутствие оценок считается
 нулём только для сортировки; в API рейтинг такой книги — `null`.
 
-Модель не обучает нейросеть и не отправляет историю во внешний API.
-Она реализует функцию рекомендаций из PDF, воспроизводима и объяснима.
-Если преподаватель подразумевает под «ИИ-функцией» обязательно обучаемую
-модель, эту трактовку нужно согласовать отдельно.
+Рекомендации вычисляются по данным библиотеки и не требуют внешнего API.
 
 ## Аутентификация и Redis
 
 Пароли длиной 10–128 символов хешируются Argon2. Access JWT живёт 15 минут,
 refresh-токен — 7 дней. JWT проверяет подпись, алгоритм, срок, issuer,
 audience, тип и версию токенов пользователя. Refresh-токен — случайный
-секрет; в SQLite хранится только SHA-256. Обновление атомарно удаляет старую
+секрет; в PostgreSQL хранится только SHA-256. Обновление атомарно удаляет старую
 сессию и создаёт новую. Смена пароля отзывает access и refresh-токены.
 
 По умолчанию разрешены 10 попыток входа с IP за 60 секунд, включая успешные.
@@ -225,19 +266,23 @@ SQL-запросы строятся ORM с параметрами; пользо�
 
 ```bash
 source .venv/bin/activate
+export TEST_DATABASE_URL=postgresql+asyncpg://library:library@127.0.0.1:5432/postgres
 python -m pytest
 ruff check .
 ruff format --check .
 ```
 
-Pytest создаёт отдельную SQLite через Alembic для каждого теста. Проверяются
+`TEST_DATABASE_URL` указывает на служебную БД тестового сервера. Пользователю
+нужно право `CREATEDB` (роль из Compose его имеет). Pytest создаёт отдельную
+БД с уникальным именем `library_test_*` для каждого теста, применяет Alembic
+и удаляет только эту БД после теста. Рабочая база не очищается. Проверяются
 CRUD, права доступа, валидация, граничные значения, поиск, пагинация,
 каскадное удаление, рекомендации, ротация refresh, отзыв токенов и лимитер.
 Настроено измерение **строк и ветвей**, порог 90%. Это дополнительная
 метрика; функциональное покрытие API перечислено в `docs/REQUIREMENTS.md`.
 
 E2E входит в обычный запуск Pytest: отдельный процесс Uvicorn, временная
-SQLite и реальные TCP-запросы. Для ручной проверки уже запущенного сервиса:
+база PostgreSQL и реальные TCP-запросы. Для ручной проверки уже запущенного сервиса:
 
 ```bash
 python examples/e2e.py --base-url http://127.0.0.1:8000
@@ -270,7 +315,7 @@ app/
     favorites/
     reviews/
     recommendations/
-  crud/              # запросы к БД, без commit
+  crud/              # запросы к БД внутри транзакции сценария
   models/            # ORM-модели по сущностям
   schemas/           # Pydantic DTO по сущностям
   infra/
@@ -282,25 +327,13 @@ alembic/             # версионируемые миграции
 tests/              # API, usecases, транзакции и E2E
 examples/            # самостоятельный HTTP E2E
 scripts/             # генерация локального .env
-docs/                # архитектура, требования и протокол проверки
+docs/                # архитектура и соответствие заданию
 ```
 
 Сценарии не зависят от HTTP; контроллеры не содержат SQL. Модели и usecases
-не привязаны к версии API. Встроенный DI FastAPI используется вместо отдельной
-библиотеки. Новые зависимости при рефакторинге не понадобились.
+не привязаны к версии API. Зависимости собираются через встроенный DI FastAPI.
 
-Источники по выбранным техническим решениям:
-[асинхронные тесты FastAPI](https://fastapi.tiangolo.com/advanced/async-tests/),
-[async SQLAlchemy](https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html).
-В тестах явно запускается lifespan, а каждая HTTP-операция получает свою
-AsyncSession с `expire_on_commit=False`.
-
-## Подготовка к сдаче
-
-1. Прочитать код и уметь объяснить таблицы, права доступа, транзакции,
-   refresh-токены и алгоритм рекомендаций.
-2. Запустить проверки и пройти ручной сценарий через `/docs`.
-3. После разрешения на Docker выполнить контейнерный запуск и E2E.
-4. Создать удалённый репозиторий в своём аккаунте, добавить remote,
-   закоммитить и отправить исходники. `.env`, `.venv` и БД не публикуются.
-5. Прикрепить ссылку преподавателю и соблюдать правила курса об AI-помощи.
+Организация слоёв опирается на
+[ydjin0602/fastapi-template](https://github.com/ydjin0602/fastapi-template).
+Сопоставление структуры с рекомендованными каталогами задания и критериями
+оценки — [REQUIREMENTS.md](docs/REQUIREMENTS.md).

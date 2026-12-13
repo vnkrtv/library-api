@@ -7,7 +7,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    database_url: str = "sqlite+aiosqlite:///./data/library.db"
+    database_url: str = (
+        "postgresql+asyncpg://library:library@127.0.0.1:5432/library"
+    )
     # A missing secret deliberately prevents startup, rather than using a
     # publicly known default signing key.
     jwt_secret: SecretStr = Field(min_length=32)

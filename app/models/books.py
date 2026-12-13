@@ -15,7 +15,7 @@ from app.models.categories import Category
 
 
 class Book(Base):
-    __tablename__ = "books"
+    __tablename__ = "t_book"
     __table_args__ = (CheckConstraint("year BETWEEN 1 AND 9999"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -23,7 +23,7 @@ class Book(Base):
     description: Mapped[str] = mapped_column(Text, default="")
     year: Mapped[int]
     content: Mapped[str | None] = mapped_column(Text)
-    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    owner_id: Mapped[int] = mapped_column(ForeignKey("t_user.id"))
     authors: Mapped[list[Author]] = relationship(
         secondary=book_authors, lazy="selectin", passive_deletes=True
     )

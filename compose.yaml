@@ -5,11 +5,11 @@ services:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     environment:
       JWT_SECRET: ${JWT_SECRET:?Run python scripts/init_env.py first}
-      DATABASE_URL: sqlite+aiosqlite:////service/data/library.db
+      DATABASE_URL: postgresql+asyncpg://library:library@postgres:5432/library
       REDIS_URL: redis://redis:6379/0
-    volumes:
-      - library-data:/service/data
     depends_on:
+      postgres:
+        condition: service_healthy
       redis:
         condition: service_healthy
     healthcheck:
@@ -18,6 +18,22 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+    restart: unless-stopped
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: library
+      POSTGRES_PASSWORD: library
+      POSTGRES_DB: library
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U library -d library"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     restart: unless-stopped
   redis:
     image: redis:7-alpine
@@ -29,4 +45,4 @@ services:
       retries: 5
     restart: unless-stopped
 volumes:
-  library-data:
+  postgres-data:

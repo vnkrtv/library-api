@@ -14,16 +14,16 @@ from app.models.base import Base, utcnow
 
 
 class Review(Base):
-    __tablename__ = "reviews"
+    __tablename__ = "t_review"
     __table_args__ = (
         UniqueConstraint("user_id", "book_id"),
         CheckConstraint("rating BETWEEN 1 AND 5"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("t_user.id"), index=True)
     book_id: Mapped[int] = mapped_column(
-        ForeignKey("books.id", ondelete="CASCADE"), index=True
+        ForeignKey("t_book.id", ondelete="CASCADE"), index=True
     )
     rating: Mapped[int]
     text: Mapped[str] = mapped_column(Text)

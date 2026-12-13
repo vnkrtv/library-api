@@ -15,10 +15,10 @@ from examples.e2e import journey
 
 
 @pytest.fixture
-def live_server(tmp_path):
+def live_server(tmp_path, database_url):
     environment = {
         **os.environ,
-        "DATABASE_URL": f"sqlite+aiosqlite:///{tmp_path}/e2e.db",
+        "DATABASE_URL": database_url,
         "JWT_SECRET": secrets.token_urlsafe(48),
         "REDIS_URL": "",
     }

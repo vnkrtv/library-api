@@ -4,7 +4,7 @@ from sqlalchemy.orm import DeclarativeBase
 
 
 def utcnow() -> datetime:
-    """SQLite timestamps are stored as naive UTC, consistently everywhere."""
+    """Timestamps are stored as naive UTC, consistently everywhere."""
     return datetime.utcnow()
 
 

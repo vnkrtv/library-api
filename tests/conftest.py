@@ -1,8 +1,14 @@
-"""Each test receives a real isolated SQLite database created by Alembic."""
+"""Each test uses an isolated PostgreSQL database initialized by Alembic."""
 
+import asyncio
+import os
+from uuid import uuid4
+
+import asyncpg
 import pytest
 from asgi_lifespan import LifespanManager
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy.engine import make_url
 
 from app.core.config import Settings
 from app.main import create_app
@@ -12,10 +18,41 @@ PASSWORD = "a-long-test-password"
 
 
 @pytest.fixture
-async def app(tmp_path):
+def database_url():
+    """Create only a uniquely named test DB; never reset an existing DB."""
+    admin_url = make_url(
+        os.getenv(
+            "TEST_DATABASE_URL",
+            "postgresql+asyncpg://library:library@127.0.0.1:5432/postgres",
+        )
+    )
+    name = "library_test_" + uuid4().hex
+    dsn = admin_url.set(drivername="postgresql").render_as_string(
+        hide_password=False
+    )
+
+    async def execute(statement):
+        connection = await asyncpg.connect(dsn)
+        try:
+            await connection.execute(statement)
+        finally:
+            await connection.close()
+
+    # The identifier is generated locally from a UUID, never from input.
+    asyncio.run(execute(f'CREATE DATABASE "{name}"'))
+    try:
+        yield admin_url.set(
+            drivername="postgresql+asyncpg", database=name
+        ).render_as_string(hide_password=False)
+    finally:
+        asyncio.run(execute(f'DROP DATABASE "{name}" WITH (FORCE)'))
+
+
+@pytest.fixture
+async def app(database_url):
     settings = Settings(
         _env_file=None,
-        database_url=f"sqlite+aiosqlite:///{tmp_path}/test.db",
+        database_url=database_url,
         jwt_secret="test-secret-only-not-for-deployment-12345",
         login_limit=100,
     )

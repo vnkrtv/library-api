@@ -14,7 +14,7 @@ from app.models.base import Base, utcnow
 
 
 class Favorite(Base):
-    __tablename__ = "favorites"
+    __tablename__ = "t_favorite"
     __table_args__ = (
         UniqueConstraint("user_id", "book_id"),
         CheckConstraint("status IN ('planned', 'reading', 'read')"),
@@ -22,10 +22,10 @@ class Favorite(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), index=True
+        ForeignKey("t_user.id", ondelete="CASCADE"), index=True
     )
     book_id: Mapped[int] = mapped_column(
-        ForeignKey("books.id", ondelete="CASCADE"), index=True
+        ForeignKey("t_book.id", ondelete="CASCADE"), index=True
     )
     status: Mapped[str] = mapped_column(String(20), default="planned")
     added_at: Mapped[datetime] = mapped_column(default=utcnow)

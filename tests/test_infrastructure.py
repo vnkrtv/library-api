@@ -33,8 +33,8 @@ async def test_health_schema_and_async_endpoints(client, app):
             assert inspect.iscoroutinefunction(route.endpoint), route.path
 
 
-async def test_migrations_match_models_and_reversible(tmp_path):
-    url = f"sqlite+aiosqlite:///{tmp_path}/nested/schema.db"
+async def test_migrations_match_models_and_reversible(database_url):
+    url = database_url
     await asyncio.to_thread(migrate, url)
     await asyncio.to_thread(migrate, url)  # Restart is idempotent.
     engine, _ = build_engine(url)
@@ -87,12 +87,12 @@ async def test_local_limiter_window():
         assert len(limiter.entries) == 1
 
 
-async def test_redis_lifespan(tmp_path):
+async def test_redis_lifespan(database_url):
     redis = fakeredis.aioredis.FakeRedis()
     settings = Settings(
         _env_file=None,
         jwt_secret="test-secret-for-redis-lifecycle-12345",
-        database_url=f"sqlite+aiosqlite:///{tmp_path}/redis.db",
+        database_url=database_url,
         redis_url="redis://localhost:6379/0",
     )
     with patch("app.api.di.application.Redis.from_url", return_value=redis):

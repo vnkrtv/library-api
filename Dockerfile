@@ -3,8 +3,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /service
 COPY requirements.txt .
 RUN pip install -r requirements.txt \
-    && useradd --create-home --uid 10001 library \
-    && mkdir /service/data && chown library:library /service/data
+    && useradd --create-home --uid 10001 library
 COPY --chown=library:library app ./app
 COPY --chown=library:library alembic ./alembic
 COPY --chown=library:library alembic.ini .

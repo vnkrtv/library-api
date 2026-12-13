@@ -12,7 +12,7 @@ depends_on = None
 
 def upgrade():
     op.create_table(
-        "users",
+        "t_user",
         sa.Column("id", sa.Integer, primary_key=True),
         sa.Column("username", sa.String(50), nullable=False, unique=True),
         sa.Column("first_name", sa.String(100), nullable=False),
@@ -21,89 +21,89 @@ def upgrade():
         sa.Column("token_version", sa.Integer, nullable=False),
     )
     op.create_table(
-        "refresh_sessions",
+        "t_refresh_session",
         sa.Column("token_hash", sa.String(64), primary_key=True),
         sa.Column(
             "user_id",
             sa.Integer,
-            sa.ForeignKey("users.id", ondelete="CASCADE"),
+            sa.ForeignKey("t_user.id", ondelete="CASCADE"),
             nullable=False,
         ),
         sa.Column("expires_at", sa.DateTime, nullable=False),
     )
     op.create_table(
-        "authors",
+        "t_author",
         sa.Column("id", sa.Integer, primary_key=True),
         sa.Column("name", sa.String(200), nullable=False),
         sa.Column("birth_year", sa.Integer),
         sa.Column("biography", sa.Text, nullable=False),
         sa.Column(
-            "owner_id", sa.Integer, sa.ForeignKey("users.id"), nullable=False
+            "owner_id", sa.Integer, sa.ForeignKey("t_user.id"), nullable=False
         ),
     )
     op.create_table(
-        "categories",
+        "t_category",
         sa.Column("id", sa.Integer, primary_key=True),
         sa.Column("name", sa.String(100), nullable=False, unique=True),
         sa.Column(
-            "owner_id", sa.Integer, sa.ForeignKey("users.id"), nullable=False
+            "owner_id", sa.Integer, sa.ForeignKey("t_user.id"), nullable=False
         ),
     )
     op.create_table(
-        "books",
+        "t_book",
         sa.Column("id", sa.Integer, primary_key=True),
         sa.Column("title", sa.String(300), nullable=False),
         sa.Column("description", sa.Text, nullable=False),
         sa.Column("year", sa.Integer, nullable=False),
         sa.Column("content", sa.Text),
         sa.Column(
-            "owner_id", sa.Integer, sa.ForeignKey("users.id"), nullable=False
+            "owner_id", sa.Integer, sa.ForeignKey("t_user.id"), nullable=False
         ),
         sa.CheckConstraint("year BETWEEN 1 AND 9999"),
     )
     op.create_table(
-        "book_authors",
+        "t_book_author",
         sa.Column(
             "book_id",
             sa.Integer,
-            sa.ForeignKey("books.id", ondelete="CASCADE"),
+            sa.ForeignKey("t_book.id", ondelete="CASCADE"),
             primary_key=True,
         ),
         sa.Column(
             "author_id",
             sa.Integer,
-            sa.ForeignKey("authors.id", ondelete="RESTRICT"),
+            sa.ForeignKey("t_author.id", ondelete="RESTRICT"),
             primary_key=True,
         ),
     )
     op.create_table(
-        "book_categories",
+        "t_book_category",
         sa.Column(
             "book_id",
             sa.Integer,
-            sa.ForeignKey("books.id", ondelete="CASCADE"),
+            sa.ForeignKey("t_book.id", ondelete="CASCADE"),
             primary_key=True,
         ),
         sa.Column(
             "category_id",
             sa.Integer,
-            sa.ForeignKey("categories.id", ondelete="RESTRICT"),
+            sa.ForeignKey("t_category.id", ondelete="RESTRICT"),
             primary_key=True,
         ),
     )
     op.create_table(
-        "favorites",
+        "t_favorite",
         sa.Column("id", sa.Integer, primary_key=True),
         sa.Column(
             "user_id",
             sa.Integer,
-            sa.ForeignKey("users.id", ondelete="CASCADE"),
+            sa.ForeignKey("t_user.id", ondelete="CASCADE"),
             nullable=False,
         ),
         sa.Column(
             "book_id",
             sa.Integer,
-            sa.ForeignKey("books.id", ondelete="CASCADE"),
+            sa.ForeignKey("t_book.id", ondelete="CASCADE"),
             nullable=False,
         ),
         sa.Column("status", sa.String(20), nullable=False),
@@ -112,15 +112,15 @@ def upgrade():
         sa.CheckConstraint("status IN ('planned', 'reading', 'read')"),
     )
     op.create_table(
-        "reviews",
+        "t_review",
         sa.Column("id", sa.Integer, primary_key=True),
         sa.Column(
-            "user_id", sa.Integer, sa.ForeignKey("users.id"), nullable=False
+            "user_id", sa.Integer, sa.ForeignKey("t_user.id"), nullable=False
         ),
         sa.Column(
             "book_id",
             sa.Integer,
-            sa.ForeignKey("books.id", ondelete="CASCADE"),
+            sa.ForeignKey("t_book.id", ondelete="CASCADE"),
             nullable=False,
         ),
         sa.Column("rating", sa.Integer, nullable=False),
@@ -130,10 +130,10 @@ def upgrade():
         sa.CheckConstraint("rating BETWEEN 1 AND 5"),
     )
     for table, columns in {
-        "refresh_sessions": ["user_id"],
-        "books": ["title"],
-        "favorites": ["user_id", "book_id"],
-        "reviews": ["user_id", "book_id"],
+        "t_refresh_session": ["user_id"],
+        "t_book": ["title"],
+        "t_favorite": ["user_id", "book_id"],
+        "t_review": ["user_id", "book_id"],
     }.items():
         for column in columns:
             op.create_index(f"ix_{table}_{column}", table, [column])
@@ -141,14 +141,14 @@ def upgrade():
 
 def downgrade():
     for table in (
-        "reviews",
-        "favorites",
-        "book_categories",
-        "book_authors",
-        "books",
-        "categories",
-        "authors",
-        "refresh_sessions",
-        "users",
+        "t_review",
+        "t_favorite",
+        "t_book_category",
+        "t_book_author",
+        "t_book",
+        "t_category",
+        "t_author",
+        "t_refresh_session",
+        "t_user",
     ):
         op.drop_table(table)

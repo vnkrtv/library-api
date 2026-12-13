@@ -1,0 +1,5 @@
+# Publish Redis only for the API running in the host's virtual environment.
+services:
+  redis:
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
