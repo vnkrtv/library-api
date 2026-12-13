@@ -20,5 +20,5 @@ async def recommendations(
         GetRecommendationsUsecase, Depends(provide(GetRecommendationsUsecase))
     ],
     limit: Limit = 10,
-):
+) -> list[Recommendation]:
     return await usecase(user, limit)

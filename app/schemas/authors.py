@@ -18,7 +18,7 @@ class AuthorCreate(Schema):
 
     @field_validator("name")
     @classmethod
-    def nonblank_name(cls, value):
+    def nonblank_name(cls, value: str) -> str:
         if not value.strip():
             raise ValueError("Name must not be blank")
         return value.strip()

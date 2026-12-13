@@ -30,7 +30,7 @@ async def list_books(
     sort: Literal["title", "year", "-year", "id"] = "title",
     limit: Limit = 20,
     offset: Offset = 0,
-):
+) -> Page[BookOut]:
     return await usecase(
         title=title,
         author=author,
@@ -48,7 +48,7 @@ async def create_book(
     data: BookCreate,
     user: CurrentUser,
     usecase: Annotated[CreateBookUsecase, Depends(provide(CreateBookUsecase))],
-):
+) -> BookOut:
     return await usecase(data, user)
 
 
@@ -56,7 +56,7 @@ async def create_book(
 async def get_book(
     book_id: int,
     usecase: Annotated[GetBookUsecase, Depends(provide(GetBookUsecase))],
-):
+) -> BookOut:
     return await usecase(book_id)
 
 
@@ -64,7 +64,7 @@ async def get_book(
 async def read_book(
     book_id: int,
     usecase: Annotated[ReadBookUsecase, Depends(provide(ReadBookUsecase))],
-):
+) -> BookContent:
     return await usecase(book_id)
 
 
@@ -74,7 +74,7 @@ async def update_book(
     data: BookPatch,
     user: CurrentUser,
     usecase: Annotated[UpdateBookUsecase, Depends(provide(UpdateBookUsecase))],
-):
+) -> BookOut:
     return await usecase(book_id, data, user)
 
 
@@ -83,6 +83,6 @@ async def delete_book(
     book_id: int,
     user: CurrentUser,
     usecase: Annotated[DeleteBookUsecase, Depends(provide(DeleteBookUsecase))],
-):
+) -> Response:
     await usecase(book_id, user)
     return Response(status_code=204)

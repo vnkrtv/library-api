@@ -3,9 +3,13 @@
 import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 import jwt
 from pwdlib import PasswordHash
+
+from app.core.config import Settings
+from app.models.users import User
 
 password_hasher = PasswordHash.recommended()
 # Equal-cost verification for unknown usernames reduces timing differences.
@@ -20,7 +24,7 @@ def new_refresh_token() -> str:
     return secrets.token_urlsafe(48)
 
 
-def access_token(user, settings) -> str:
+def access_token(user: User, settings: Settings) -> str:
     now = datetime.now(timezone.utc)
     return jwt.encode(
         {
@@ -37,7 +41,7 @@ def access_token(user, settings) -> str:
     )
 
 
-def decode_access(token: str, settings) -> dict:
+def decode_access(token: str, settings: Settings) -> dict[str, Any]:
     return jwt.decode(
         token,
         settings.jwt_secret.get_secret_value(),

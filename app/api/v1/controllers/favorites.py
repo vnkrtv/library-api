@@ -27,7 +27,7 @@ async def list_favorites(
     status: Status | None = None,
     limit: Limit = 20,
     offset: Offset = 0,
-):
+) -> Page[FavoriteOut]:
     return await usecase(user, status, limit, offset)
 
 
@@ -38,7 +38,7 @@ async def add_favorite(
     usecase: Annotated[
         CreateFavoriteUsecase, Depends(provide(CreateFavoriteUsecase))
     ],
-):
+) -> FavoriteOut:
     return await usecase(data, user)
 
 
@@ -49,7 +49,7 @@ async def get_favorite(
     usecase: Annotated[
         GetFavoriteUsecase, Depends(provide(GetFavoriteUsecase))
     ],
-):
+) -> FavoriteOut:
     return await usecase(favorite_id, user)
 
 
@@ -61,7 +61,7 @@ async def update_favorite(
     usecase: Annotated[
         UpdateFavoriteUsecase, Depends(provide(UpdateFavoriteUsecase))
     ],
-):
+) -> FavoriteOut:
     return await usecase(favorite_id, data, user)
 
 
@@ -72,6 +72,6 @@ async def delete_favorite(
     usecase: Annotated[
         DeleteFavoriteUsecase, Depends(provide(DeleteFavoriteUsecase))
     ],
-):
+) -> Response:
     await usecase(favorite_id, user)
     return Response(status_code=204)

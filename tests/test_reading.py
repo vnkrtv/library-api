@@ -1,11 +1,19 @@
 """Reading list, reviews, derived ratings and recommendation behavior."""
 
+from typing import Any
+
 import pytest
+from httpx import AsyncClient
 
 from tests.conftest import PREFIX
 
 
-async def test_private_favorites(client, auth, other, catalog):
+async def test_private_favorites(
+    client: AsyncClient,
+    auth: dict[str, str],
+    other: dict[str, str],
+    catalog: dict[str, Any],
+) -> None:
     bid = catalog["book"]["id"]
     created = await client.post(
         f"{PREFIX}/favorites", headers=auth, json={"book_id": bid}
@@ -55,7 +63,12 @@ async def test_private_favorites(client, auth, other, catalog):
     assert (await client.get(url, headers=auth)).status_code == 404
 
 
-async def test_reviews_ratings_and_cascade(client, auth, other, catalog):
+async def test_reviews_ratings_and_cascade(
+    client: AsyncClient,
+    auth: dict[str, str],
+    other: dict[str, str],
+    catalog: dict[str, Any],
+) -> None:
     bid = catalog["book"]["id"]
     url = f"{PREFIX}/books/{bid}/reviews"
     result = await client.post(
@@ -115,13 +128,17 @@ async def test_reviews_ratings_and_cascade(client, auth, other, catalog):
         {"rating": 5, "text": "x" * 5001},
     ],
 )
-async def test_invalid_review(client, auth, data):
+async def test_invalid_review(
+    client: AsyncClient, auth: dict[str, str], data: dict[str, Any]
+) -> None:
     assert (
         await client.post(f"{PREFIX}/books/1/reviews", headers=auth, json=data)
     ).status_code == 422
 
 
-async def test_missing_resources(client, auth):
+async def test_missing_resources(
+    client: AsyncClient, auth: dict[str, str]
+) -> None:
     for path in ["books/999/reviews", "books/999/content", "reviews/999"]:
         assert (await client.get(f"{PREFIX}/{path}")).status_code == 404
     assert (
@@ -141,7 +158,12 @@ async def test_missing_resources(client, auth):
     ).status_code == 404
 
 
-async def test_recommendations(client, auth, other, catalog):
+async def test_recommendations(
+    client: AsyncClient,
+    auth: dict[str, str],
+    other: dict[str, str],
+    catalog: dict[str, Any],
+) -> None:
     source_id = catalog["book"]["id"]
     similar = (
         await client.post(

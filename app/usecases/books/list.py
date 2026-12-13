@@ -1,5 +1,7 @@
 """Validate the publication period and search the catalog."""
 
+from typing import Literal
+
 from app.core.exceptions import InvalidInput
 from app.schemas.base import Page
 from app.schemas.books import BookOut
@@ -11,14 +13,14 @@ class ListBooksUsecase(Usecase):
     async def __call__(
         self,
         *,
-        title=None,
-        author=None,
-        category_id=None,
-        year_from=None,
-        year_to=None,
-        sort="title",
-        limit=20,
-        offset=0,
+        title: str | None = None,
+        author: str | None = None,
+        category_id: int | None = None,
+        year_from: int | None = None,
+        year_to: int | None = None,
+        sort: Literal["title", "year", "-year", "id"] = "title",
+        limit: int = 20,
+        offset: int = 0,
     ) -> Page[BookOut]:
         if (
             year_from is not None
@@ -36,5 +38,9 @@ class ListBooksUsecase(Usecase):
             limit=limit,
             offset=offset,
         )
-        page["items"] = await book_outputs(self.uow, page["items"])
-        return Page[BookOut].model_validate(page)
+        return Page[BookOut](
+            items=await book_outputs(self.uow, page["items"]),
+            total=page["total"],
+            limit=page["limit"],
+            offset=page["offset"],
+        )

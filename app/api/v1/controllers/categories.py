@@ -25,7 +25,7 @@ async def list_categories(
     ],
     limit: Limit = 20,
     offset: Offset = 0,
-):
+) -> Page[CategoryOut]:
     return await usecase(limit, offset)
 
 
@@ -36,7 +36,7 @@ async def create_category(
     usecase: Annotated[
         CreateCategoryUsecase, Depends(provide(CreateCategoryUsecase))
     ],
-):
+) -> CategoryOut:
     return await usecase(data, user)
 
 
@@ -46,7 +46,7 @@ async def get_category(
     usecase: Annotated[
         GetCategoryUsecase, Depends(provide(GetCategoryUsecase))
     ],
-):
+) -> CategoryOut:
     return await usecase(category_id)
 
 
@@ -58,7 +58,7 @@ async def update_category(
     usecase: Annotated[
         UpdateCategoryUsecase, Depends(provide(UpdateCategoryUsecase))
     ],
-):
+) -> CategoryOut:
     return await usecase(category_id, data, user)
 
 
@@ -69,6 +69,6 @@ async def delete_category(
     usecase: Annotated[
         DeleteCategoryUsecase, Depends(provide(DeleteCategoryUsecase))
     ],
-):
+) -> Response:
     await usecase(category_id, user)
     return Response(status_code=204)

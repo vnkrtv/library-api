@@ -26,7 +26,7 @@ class BookCreate(Schema):
 
     @field_validator("author_ids", "category_ids")
     @classmethod
-    def distinct_ids(cls, value):
+    def distinct_ids(cls, value: list[int]) -> list[int]:
         if len(set(value)) != len(value):
             raise ValueError("Identifiers must be distinct")
         return value
@@ -50,7 +50,7 @@ class BookPatch(Patch):
 
     @field_validator("author_ids", "category_ids")
     @classmethod
-    def distinct_ids(cls, value):
+    def distinct_ids(cls, value: list[int] | None) -> list[int] | None:
         if value is not None and len(set(value)) != len(value):
             raise ValueError("Identifiers must be distinct")
         return value

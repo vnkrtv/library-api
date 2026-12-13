@@ -7,6 +7,7 @@ from pydantic import (
     StringConstraints,
     model_validator,
 )
+from typing_extensions import Self
 
 Name = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
@@ -24,7 +25,7 @@ class Schema(BaseModel):
 
 class Patch(Schema):
     @model_validator(mode="after")
-    def validate_changes(self):
+    def validate_changes(self) -> Self:
         if not self.model_fields_set:
             raise ValueError("Provide at least one field")
         for field in self.model_fields_set:

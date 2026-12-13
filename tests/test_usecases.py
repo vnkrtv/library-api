@@ -3,6 +3,7 @@
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from fastapi import FastAPI
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
@@ -10,7 +11,7 @@ from app.core.exceptions import Conflict
 from app.crud.refresh_sessions import RefreshSessionCRUD
 from app.infra.database.uow import UnitOfWork
 from app.models import Book, RefreshSession, User
-from app.schemas.auth import Credentials, PasswordChange, Register
+from app.schemas.auth import Credentials, PasswordChange, Register, UserOut
 from app.schemas.authors import AuthorCreate
 from app.schemas.books import BookCreate
 from app.schemas.categories import CategoryCreate
@@ -25,7 +26,7 @@ from app.usecases.categories.create import CreateCategoryUsecase
 PASSWORD = "a-long-usecase-test-password"
 
 
-async def register_reader(uow):
+async def register_reader(uow: UnitOfWork) -> UserOut:
     return await RegisterUsecase(uow)(
         Register(
             username="usecase_reader",
@@ -36,7 +37,7 @@ async def register_reader(uow):
     )
 
 
-async def test_create_book_without_http(app):
+async def test_create_book_without_http(app: FastAPI) -> None:
     async with app.state.sessions() as session:
         uow = UnitOfWork(session)
         profile = await register_reader(uow)
@@ -64,7 +65,7 @@ async def test_create_book_without_http(app):
         assert stored.title == book.title
 
 
-async def test_failed_refresh_preserves_old_session(app):
+async def test_failed_refresh_preserves_old_session(app: FastAPI) -> None:
     async with app.state.sessions() as session:
         uow = UnitOfWork(session)
         await register_reader(uow)
@@ -92,7 +93,9 @@ async def test_failed_refresh_preserves_old_session(app):
         assert rotated.refresh_token != tokens.refresh_token
 
 
-async def test_password_change_rolls_back_if_revocation_fails(app):
+async def test_password_change_rolls_back_if_revocation_fails(
+    app: FastAPI,
+) -> None:
     async with app.state.sessions() as session:
         uow = UnitOfWork(session)
         profile = await register_reader(uow)
@@ -125,8 +128,8 @@ async def test_password_change_rolls_back_if_revocation_fails(app):
     ],
 )
 async def test_failed_commit_rolls_back_flushed_data(
-    app, database_error, expected
-):
+    app: FastAPI, database_error: Exception, expected: type[Exception]
+) -> None:
     async with app.state.sessions() as session:
         with patch.object(
             session, "commit", new=AsyncMock(side_effect=database_error)

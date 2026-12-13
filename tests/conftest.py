@@ -2,11 +2,14 @@
 
 import asyncio
 import os
+from collections.abc import AsyncIterator, Iterator
+from typing import Any
 from uuid import uuid4
 
 import asyncpg
 import pytest
 from asgi_lifespan import LifespanManager
+from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.engine import make_url
 
@@ -18,12 +21,12 @@ PASSWORD = "a-long-test-password"
 
 
 @pytest.fixture
-def database_url():
+def database_url() -> Iterator[str]:
     """Create only a uniquely named test DB; never reset an existing DB."""
     admin_url = make_url(
         os.getenv(
             "TEST_DATABASE_URL",
-            "postgresql+asyncpg://library:library@127.0.0.1:5432/postgres",
+            "postgresql+asyncpg://library:library@127.0.0.1:15432/postgres",
         )
     )
     name = "library_test_" + uuid4().hex
@@ -31,7 +34,7 @@ def database_url():
         hide_password=False
     )
 
-    async def execute(statement):
+    async def execute(statement: str) -> None:
         connection = await asyncpg.connect(dsn)
         try:
             await connection.execute(statement)
@@ -49,7 +52,7 @@ def database_url():
 
 
 @pytest.fixture
-async def app(database_url):
+async def app(database_url: str) -> AsyncIterator[FastAPI]:
     settings = Settings(
         _env_file=None,
         database_url=database_url,
@@ -62,14 +65,16 @@ async def app(database_url):
 
 
 @pytest.fixture
-async def client(app):
+async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as http:
         yield http
 
 
-async def register_and_login(client, username="reader"):
+async def register_and_login(
+    client: AsyncClient, username: str = "reader"
+) -> dict[str, str]:
     data = {
         "username": username,
         "password": PASSWORD,
@@ -90,17 +95,17 @@ async def register_and_login(client, username="reader"):
 
 
 @pytest.fixture
-async def auth(client):
+async def auth(client: AsyncClient) -> dict[str, str]:
     return await register_and_login(client)
 
 
 @pytest.fixture
-async def other(client):
+async def other(client: AsyncClient) -> dict[str, str]:
     return await register_and_login(client, "another")
 
 
 @pytest.fixture
-async def catalog(client, auth):
+async def catalog(client: AsyncClient, auth: dict[str, str]) -> dict[str, Any]:
     author = await client.post(
         f"{PREFIX}/authors",
         headers=auth,

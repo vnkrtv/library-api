@@ -111,4 +111,8 @@ Redis хранит счётчики попыток входа с TTL. Без Red
 в памяти одного процесса. В Compose API зависит от готовности PostgreSQL
 и Redis.
 
+`compose.dev.yaml` самостоятельно описывает только PostgreSQL и Redis
+с фиксированными именами контейнеров. `compose.yaml` описывает prod
+в отдельном Compose-проекте со своей сетью и томом БД.
+
 Соответствие слоёв исходному заданию — [REQUIREMENTS.md](REQUIREMENTS.md).

@@ -3,7 +3,9 @@
 import asyncio
 import hashlib
 import time
+from typing import cast
 
+from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
 from app.core.exceptions import RateLimited, Unavailable
@@ -16,18 +18,22 @@ return n
 
 
 class LoginLimiter:
-    def __init__(self, limit, window, redis=None):
-        self.limit = limit
-        self.window = window
-        self.redis = redis
-        self.entries = {}
-        self.lock = asyncio.Lock()
+    def __init__(
+        self, limit: int, window: int, redis: Redis | None = None
+    ) -> None:
+        self.limit: int = limit
+        self.window: int = window
+        self.redis: Redis | None = redis
+        self.entries: dict[str, tuple[int, float]] = {}
+        self.lock: asyncio.Lock = asyncio.Lock()
 
-    async def check(self, identity: str):
+    async def check(self, identity: str) -> None:
         key = "library:login:" + hashlib.sha256(identity.encode()).hexdigest()
         if self.redis is not None:
             try:
-                count = await self.redis.eval(SCRIPT, 1, key, self.window)
+                count = cast(
+                    int, await self.redis.eval(SCRIPT, 1, key, self.window)
+                )
             except RedisError as exc:
                 raise Unavailable("Login limiter unavailable") from exc
         else:

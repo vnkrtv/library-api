@@ -1,8 +1,10 @@
 """Application-scoped database engine and Redis resource lifecycle."""
 
 import asyncio
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from fastapi import FastAPI
 from redis.asyncio import Redis
 
 from app.infra.database.session import build_engine, migrate
@@ -10,7 +12,7 @@ from app.infra.redis.rate_limit import LoginLimiter
 
 
 @asynccontextmanager
-async def lifespan(app):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = app.state.settings
     if settings.auto_migrate:
         await asyncio.to_thread(migrate, settings.database_url)

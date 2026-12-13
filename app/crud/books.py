@@ -1,8 +1,11 @@
 """Book queries and rating aggregates, independent of HTTP and DTOs."""
 
+from decimal import Decimal
+from typing import Literal
+
 from sqlalchemy import func, select
 
-from app.crud.base import BaseCRUD
+from app.crud.base import BaseCRUD, PageResult
 from app.models import Author, Book, Category, Review
 
 
@@ -12,15 +15,15 @@ class BookCRUD(BaseCRUD[Book]):
     async def search(
         self,
         *,
-        title,
-        author,
-        category_id,
-        year_from,
-        year_to,
-        sort,
-        limit,
-        offset,
-    ) -> dict:
+        title: str | None,
+        author: str | None,
+        category_id: int | None,
+        year_from: int | None,
+        year_to: int | None,
+        sort: Literal["title", "year", "-year", "id"],
+        limit: int,
+        offset: int,
+    ) -> PageResult[Book]:
         stmt = select(Book)
         # Bound parameters plus escaping make % and _ literal characters.
         if title:
@@ -45,7 +48,9 @@ class BookCRUD(BaseCRUD[Book]):
             stmt.order_by(order, Book.id), limit, offset
         )
 
-    async def ratings(self, book_ids: list[int]) -> dict:
+    async def ratings(
+        self, book_ids: list[int]
+    ) -> dict[int, tuple[Decimal, int]]:
         rows = (
             await self.session.execute(
                 select(

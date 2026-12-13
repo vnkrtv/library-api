@@ -7,6 +7,8 @@ import socket
 import subprocess
 import sys
 import time
+from collections.abc import Iterator
+from pathlib import Path
 
 import httpx
 import pytest
@@ -15,7 +17,7 @@ from examples.e2e import journey
 
 
 @pytest.fixture
-def live_server(tmp_path, database_url):
+def live_server(tmp_path: Path, database_url: str) -> Iterator[str]:
     environment = {
         **os.environ,
         "DATABASE_URL": database_url,
@@ -70,5 +72,5 @@ def live_server(tmp_path, database_url):
                     process.wait(timeout=5)
 
 
-def test_real_http_reader_journey(live_server):
+def test_real_http_reader_journey(live_server: str) -> None:
     asyncio.run(journey(live_server))

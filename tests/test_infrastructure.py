@@ -9,7 +9,9 @@ import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
+from fastapi import FastAPI
 from fastapi.routing import APIRoute
+from httpx import AsyncClient
 from redis.exceptions import ConnectionError
 from sqlalchemy import inspect as inspect_database
 
@@ -22,7 +24,9 @@ from app.main import create_app
 from app.models import Base
 
 
-async def test_health_schema_and_async_endpoints(client, app):
+async def test_health_schema_and_async_endpoints(
+    client: AsyncClient, app: FastAPI
+) -> None:
     response = await client.get("/health")
     assert response.status_code == 200 and response.json() == {"status": "ok"}
     schema = await client.get("/openapi.json")
@@ -33,7 +37,9 @@ async def test_health_schema_and_async_endpoints(client, app):
             assert inspect.iscoroutinefunction(route.endpoint), route.path
 
 
-async def test_migrations_match_models_and_reversible(database_url):
+async def test_migrations_match_models_and_reversible(
+    database_url: str,
+) -> None:
     url = database_url
     await asyncio.to_thread(migrate, url)
     await asyncio.to_thread(migrate, url)  # Restart is idempotent.
@@ -59,7 +65,7 @@ async def test_migrations_match_models_and_reversible(database_url):
     await engine.dispose()
 
 
-async def test_redis_rate_limit_and_expiry():
+async def test_redis_rate_limit_and_expiry() -> None:
     redis = fakeredis.aioredis.FakeRedis()
     limiter = LoginLimiter(1, 60, redis)
     await limiter.check("127.0.0.1")
@@ -76,7 +82,7 @@ async def test_redis_rate_limit_and_expiry():
     await redis.aclose()
 
 
-async def test_local_limiter_window():
+async def test_local_limiter_window() -> None:
     limiter = LoginLimiter(1, 60)
     with patch("app.infra.redis.rate_limit.time.monotonic", return_value=100):
         await limiter.check("client")
@@ -87,7 +93,7 @@ async def test_local_limiter_window():
         assert len(limiter.entries) == 1
 
 
-async def test_redis_lifespan(database_url):
+async def test_redis_lifespan(database_url: str) -> None:
     redis = fakeredis.aioredis.FakeRedis()
     settings = Settings(
         _env_file=None,
@@ -102,7 +108,7 @@ async def test_redis_lifespan(database_url):
             assert await redis.ping()
 
 
-def test_secret_required():
+def test_secret_required() -> None:
     from pydantic import ValidationError
 
     with pytest.raises(ValidationError):

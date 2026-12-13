@@ -3,16 +3,19 @@
 import argparse
 import asyncio
 import uuid
+from typing import Any
 
 import httpx
 
 
-async def journey(base_url: str):
+async def journey(base_url: str) -> None:
     suffix = uuid.uuid4().hex[:12]
     prefix = "/api/v1"
     async with httpx.AsyncClient(base_url=base_url, timeout=15) as client:
 
-        async def request(method, path, status=200, **kwargs):
+        async def request(
+            method: str, path: str, status: int = 200, **kwargs: Any
+        ) -> Any:
             response = await client.request(method, prefix + path, **kwargs)
             assert response.status_code == status, (
                 f"{method} {path}: expected {status}, "
@@ -96,7 +99,7 @@ async def journey(base_url: str):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base-url", default="http://127.0.0.1:8000")
+    parser.add_argument("--base-url", default="http://127.0.0.1:18000")
     args = parser.parse_args()
     asyncio.run(journey(args.base_url))
     print("E2E passed")

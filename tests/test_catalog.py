@@ -1,11 +1,16 @@
 """Catalog CRUD, reference integrity, filters, ownership and input limits."""
 
+from typing import Any
+
 import pytest
+from httpx import AsyncClient
 
 from tests.conftest import PREFIX
 
 
-async def test_catalog_crud(client, auth, catalog):
+async def test_catalog_crud(
+    client: AsyncClient, auth: dict[str, str], catalog: dict[str, Any]
+) -> None:
     aid = catalog["author"]["id"]
     cid = catalog["category"]["id"]
     bid = catalog["book"]["id"]
@@ -69,7 +74,9 @@ async def test_catalog_crud(client, auth, catalog):
         ).status_code == 404
 
 
-async def test_metadata_duplicate_and_relations(client, auth, catalog):
+async def test_metadata_duplicate_and_relations(
+    client: AsyncClient, auth: dict[str, str], catalog: dict[str, Any]
+) -> None:
     response = await client.post(
         f"{PREFIX}/categories", headers=auth, json={"name": " ФАНТАСТИКА "}
     )
@@ -89,7 +96,9 @@ async def test_metadata_duplicate_and_relations(client, auth, catalog):
     assert (await client.get(f"{PREFIX}/books")).json()["total"] == 1
 
 
-async def test_search_filters_pagination(client, auth, catalog):
+async def test_search_filters_pagination(
+    client: AsyncClient, auth: dict[str, str], catalog: dict[str, Any]
+) -> None:
     second = await client.post(
         f"{PREFIX}/books",
         headers=auth,
@@ -149,7 +158,9 @@ async def test_search_filters_pagination(client, auth, catalog):
         {"title": ""},
     ],
 )
-async def test_invalid_search(client, params):
+async def test_invalid_search(
+    client: AsyncClient, params: dict[str, Any]
+) -> None:
     assert (
         await client.get(f"{PREFIX}/books", params=params)
     ).status_code == 422
@@ -170,7 +181,9 @@ async def test_invalid_search(client, params):
         {"author_ids": [-1]},
     ],
 )
-async def test_invalid_book_create(client, auth, change):
+async def test_invalid_book_create(
+    client: AsyncClient, auth: dict[str, str], change: dict[str, Any]
+) -> None:
     payload = {
         "title": "Valid",
         "year": 2020,
@@ -195,13 +208,20 @@ async def test_invalid_book_create(client, auth, change):
         {"year": None},
     ],
 )
-async def test_invalid_book_patch(client, auth, change):
+async def test_invalid_book_patch(
+    client: AsyncClient, auth: dict[str, str], change: dict[str, Any]
+) -> None:
     assert (
         await client.patch(f"{PREFIX}/books/1", headers=auth, json=change)
     ).status_code == 422
 
 
-async def test_owner_protection(client, auth, other, catalog):
+async def test_owner_protection(
+    client: AsyncClient,
+    auth: dict[str, str],
+    other: dict[str, str],
+    catalog: dict[str, Any],
+) -> None:
     for resource, item_id, patch in [
         ("books", catalog["book"]["id"], {"title": "Stolen"}),
         ("authors", catalog["author"]["id"], {"name": "Stolen"}),
@@ -233,7 +253,12 @@ async def test_owner_protection(client, auth, other, catalog):
         ("authors", {"name": "Valid", "owner_id": 99}),
     ],
 )
-async def test_invalid_metadata(client, auth, resource, data):
+async def test_invalid_metadata(
+    client: AsyncClient,
+    auth: dict[str, str],
+    resource: str,
+    data: dict[str, Any],
+) -> None:
     assert (
         await client.post(f"{PREFIX}/{resource}", headers=auth, json=data)
     ).status_code == 422

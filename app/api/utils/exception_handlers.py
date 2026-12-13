@@ -30,7 +30,9 @@ STATUS = {
 }
 
 
-async def application_error(_request: Request, exc: ApplicationError):
+async def application_error(
+    _request: Request, exc: ApplicationError
+) -> JSONResponse:
     headers = {}
     if isinstance(exc, InvalidAccessToken):
         headers["WWW-Authenticate"] = "Bearer"
@@ -43,7 +45,9 @@ async def application_error(_request: Request, exc: ApplicationError):
     )
 
 
-async def validation_error(_request: Request, exc: RequestValidationError):
+async def validation_error(
+    _request: Request, exc: RequestValidationError
+) -> JSONResponse:
     # Never echo passwords or tokens from Pydantic's raw `input` field.
     errors = [
         {"loc": error["loc"], "msg": error["msg"], "type": error["type"]}

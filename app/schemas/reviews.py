@@ -21,7 +21,7 @@ class ReviewCreate(Schema):
 
     @field_validator("text")
     @classmethod
-    def nonblank_text(cls, value):
+    def nonblank_text(cls, value: str) -> str:
         if not value.strip():
             raise ValueError("Review must not be blank")
         return value.strip()

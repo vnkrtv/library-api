@@ -1,9 +1,12 @@
 """Authentication includes expiry, refresh replay and password revocation."""
 
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 import jwt
 import pytest
+from fastapi import FastAPI
+from httpx import AsyncClient
 from sqlalchemy import select
 
 from app.core.security import hash_token
@@ -11,7 +14,9 @@ from app.models import RefreshSession, User, utcnow
 from tests.conftest import PASSWORD, PREFIX
 
 
-async def test_register_login_refresh_password(client, app):
+async def test_register_login_refresh_password(
+    client: AsyncClient, app: FastAPI
+) -> None:
     data = {
         "username": "Reader",
         "password": PASSWORD,
@@ -101,7 +106,9 @@ async def test_register_login_refresh_password(client, app):
         {"username": "reader", "password": PASSWORD, "is_admin": True},
     ],
 )
-async def test_registration_validation(client, data):
+async def test_registration_validation(
+    client: AsyncClient, data: dict[str, Any]
+) -> None:
     response = await client.post(
         f"{PREFIX}/auth/register",
         json={
@@ -115,7 +122,7 @@ async def test_registration_validation(client, data):
     assert all("input" not in error for error in response.json()["detail"])
 
 
-async def test_unknown_user_and_auth_required(client):
+async def test_unknown_user_and_auth_required(client: AsyncClient) -> None:
     response = await client.post(
         f"{PREFIX}/auth/login",
         json={
@@ -144,7 +151,12 @@ async def test_unknown_user_and_auth_required(client):
         {"aud": "another-app"},
     ],
 )
-async def test_invalid_claims(client, auth, app, changes):
+async def test_invalid_claims(
+    client: AsyncClient,
+    auth: dict[str, str],
+    app: FastAPI,
+    changes: dict[str, Any],
+) -> None:
     now = datetime.now(timezone.utc)
     payload = {
         "sub": "1",
@@ -168,7 +180,9 @@ async def test_invalid_claims(client, auth, app, changes):
     ).status_code == 401
 
 
-async def test_expired_refresh(client, auth, app):
+async def test_expired_refresh(
+    client: AsyncClient, auth: dict[str, str], app: FastAPI
+) -> None:
     token = "expired-refresh-token-for-testing"
     async with app.state.sessions() as session:
         session.add(
@@ -186,7 +200,7 @@ async def test_expired_refresh(client, auth, app):
     ).status_code == 401
 
 
-async def test_rate_limit(client, app):
+async def test_rate_limit(client: AsyncClient, app: FastAPI) -> None:
     app.state.limiter.limit = 1
     data = {"username": "missing", "password": PASSWORD}
     assert (

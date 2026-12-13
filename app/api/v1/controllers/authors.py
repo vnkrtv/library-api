@@ -25,7 +25,7 @@ async def list_authors(
     ],
     limit: Limit = 20,
     offset: Offset = 0,
-):
+) -> Page[AuthorOut]:
     return await usecase(limit, offset)
 
 
@@ -36,7 +36,7 @@ async def create_author(
     usecase: Annotated[
         CreateAuthorUsecase, Depends(provide(CreateAuthorUsecase))
     ],
-):
+) -> AuthorOut:
     return await usecase(data, user)
 
 
@@ -44,7 +44,7 @@ async def create_author(
 async def get_author(
     author_id: int,
     usecase: Annotated[GetAuthorUsecase, Depends(provide(GetAuthorUsecase))],
-):
+) -> AuthorOut:
     return await usecase(author_id)
 
 
@@ -56,7 +56,7 @@ async def update_author(
     usecase: Annotated[
         UpdateAuthorUsecase, Depends(provide(UpdateAuthorUsecase))
     ],
-):
+) -> AuthorOut:
     return await usecase(author_id, data, user)
 
 
@@ -67,6 +67,6 @@ async def delete_author(
     usecase: Annotated[
         DeleteAuthorUsecase, Depends(provide(DeleteAuthorUsecase))
     ],
-):
+) -> Response:
     await usecase(author_id, user)
     return Response(status_code=204)

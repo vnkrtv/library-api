@@ -1,12 +1,15 @@
 """Rank books using the reader's history and explain each recommendation."""
 
+from app.models.users import User
 from app.schemas.recommendations import Recommendation
 from app.usecases.base import Usecase
 from app.usecases.books.common import book_outputs
 
 
 class GetRecommendationsUsecase(Usecase):
-    async def __call__(self, user, limit: int = 10) -> list[Recommendation]:
+    async def __call__(
+        self, user: User, limit: int = 10
+    ) -> list[Recommendation]:
         rows = await self.uow.recommendations.candidates(
             user_id=user.id, limit=limit, author_weight=2
         )

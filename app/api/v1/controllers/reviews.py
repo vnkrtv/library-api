@@ -26,7 +26,7 @@ async def list_reviews(
     ],
     limit: Limit = 20,
     offset: Offset = 0,
-):
+) -> Page[ReviewOut]:
     return await usecase(book_id, limit, offset)
 
 
@@ -40,7 +40,7 @@ async def add_review(
     usecase: Annotated[
         CreateReviewUsecase, Depends(provide(CreateReviewUsecase))
     ],
-):
+) -> ReviewOut:
     return await usecase(book_id, data, user)
 
 
@@ -48,7 +48,7 @@ async def add_review(
 async def get_review(
     review_id: int,
     usecase: Annotated[GetReviewUsecase, Depends(provide(GetReviewUsecase))],
-):
+) -> ReviewOut:
     return await usecase(review_id)
 
 
@@ -60,7 +60,7 @@ async def update_review(
     usecase: Annotated[
         UpdateReviewUsecase, Depends(provide(UpdateReviewUsecase))
     ],
-):
+) -> ReviewOut:
     return await usecase(review_id, data, user)
 
 
@@ -71,6 +71,6 @@ async def delete_review(
     usecase: Annotated[
         DeleteReviewUsecase, Depends(provide(DeleteReviewUsecase))
     ],
-):
+) -> Response:
     await usecase(review_id, user)
     return Response(status_code=204)

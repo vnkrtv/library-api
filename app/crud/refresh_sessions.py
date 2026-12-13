@@ -9,8 +9,8 @@ from app.models.users import RefreshSession
 
 
 class RefreshSessionCRUD:
-    def __init__(self, session: AsyncSession):
-        self.session = session
+    def __init__(self, session: AsyncSession) -> None:
+        self.session: AsyncSession = session
 
     async def create(
         self, token_hash: str, user_id: int, expires_at: datetime

@@ -1,7 +1,10 @@
 """One explicit transaction per mutating use case, shared by its CRUDs."""
 
+from types import TracebackType
+
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from typing_extensions import Self
 
 from app.core.exceptions import Conflict
 from app.crud.authors import AuthorCRUD
@@ -16,24 +19,29 @@ from app.crud.users import UserCRUD
 
 
 class UnitOfWork:
-    def __init__(self, session: AsyncSession):
-        self._session = session
-        self.health = HealthCRUD(session)
-        self.users = UserCRUD(session)
-        self.refresh_sessions = RefreshSessionCRUD(session)
-        self.authors = AuthorCRUD(session)
-        self.categories = CategoryCRUD(session)
-        self.books = BookCRUD(session)
-        self.favorites = FavoriteCRUD(session)
-        self.reviews = ReviewCRUD(session)
-        self.recommendations = RecommendationCRUD(session)
+    def __init__(self, session: AsyncSession) -> None:
+        self._session: AsyncSession = session
+        self.health: HealthCRUD = HealthCRUD(session)
+        self.users: UserCRUD = UserCRUD(session)
+        self.refresh_sessions: RefreshSessionCRUD = RefreshSessionCRUD(session)
+        self.authors: AuthorCRUD = AuthorCRUD(session)
+        self.categories: CategoryCRUD = CategoryCRUD(session)
+        self.books: BookCRUD = BookCRUD(session)
+        self.favorites: FavoriteCRUD = FavoriteCRUD(session)
+        self.reviews: ReviewCRUD = ReviewCRUD(session)
+        self.recommendations: RecommendationCRUD = RecommendationCRUD(session)
 
-    async def __aenter__(self):
+    async def __aenter__(self) -> Self:
         # SQLAlchemy autobegin may already have started the transaction during
         # authentication. It is the same request session, not a nested one.
         return self
 
-    async def __aexit__(self, exc_type, exc, traceback):
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> bool:
         if exc is not None:
             await self._session.rollback()
             if isinstance(exc, IntegrityError):

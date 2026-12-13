@@ -2,11 +2,11 @@
 
 PYTHON ?= python3
 VENV ?= .venv
-API_PORT ?= 8000
-POSTGRES_PORT ?= 5432
-REDIS_PORT ?= 6379
-COMPOSE := docker compose
-DEV_COMPOSE := $(COMPOSE) -f compose.yaml -f compose.dev.yaml
+API_PORT ?= 18000
+POSTGRES_PORT ?= 15432
+REDIS_PORT ?= 16379
+COMPOSE := docker compose -f compose.yaml
+DEV_COMPOSE := docker compose -f compose.dev.yaml
 
 export API_PORT POSTGRES_PORT REDIS_PORT
 
@@ -19,9 +19,9 @@ help:
 	  'make dev             Start dev infrastructure and run local API' \
 	  'make dev-infra-stop  Stop dev infrastructure, keeping database data' \
 	  'make prod            Build and start the complete application in Docker' \
-	  'make stop            Stop Compose services, keeping database data' \
-	  'make logs            Follow API logs in Docker' \
-	  'make status          Show Compose service status'
+	  'make stop            Stop prod Compose services, keeping database data' \
+	  'make logs            Follow prod API logs in Docker' \
+	  'make status          Show prod Compose service status'
 
 env:
 	@$(PYTHON) scripts/init_env.py
@@ -40,10 +40,10 @@ run: check-venv env
 	"$(VENV)/bin/python" -m uvicorn app.main:create_app --factory \
 	  --host 127.0.0.1 --port $(API_PORT) --reload --no-proxy-headers
 
-dev-infra: env
+dev-infra:
 	$(DEV_COMPOSE) up -d --wait postgres redis
 
-dev-infra-stop: env
+dev-infra-stop:
 	$(DEV_COMPOSE) stop postgres redis
 
 dev: check-venv dev-infra

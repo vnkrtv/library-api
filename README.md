@@ -20,6 +20,10 @@ Uvicorn, Pytest и Docker Compose. Интерфейс для ручной про
 ## Команды Makefile
 
 Команды выполняются из корня проекта; нужен GNU Make.
+По умолчанию API доступен на `18000`, PostgreSQL — на `15432`, Redis — на
+`16379`. Это порты хоста; внутри Docker используются стандартные порты.
+Если инфраструктура уже запускалась с прежними портами, повторите
+`make dev-infra`: Compose пересоздаст нужные контейнеры, сохранив том с БД.
 
 | Команда | Действие |
 |---|---|
@@ -28,25 +32,34 @@ Uvicorn, Pytest и Docker Compose. Интерфейс для ручной про
 | `make dev` | Поднять dev-инфраструктуру и запустить API локально |
 | `make dev-infra-stop` | Остановить PostgreSQL и Redis, сохранив данные |
 | `make prod` | Собрать образ и поднять API, PostgreSQL и Redis в Docker без reload |
-| `make stop` | Остановить Compose-приложение, сохранив том с БД |
-| `make logs` | Смотреть логи контейнера API |
-| `make status` | Показать состояние контейнеров |
+| `make stop` | Остановить prod-приложение, сохранив том с БД |
+| `make logs` | Смотреть логи prod-контейнера API |
+| `make status` | Показать состояние prod-контейнеров |
 | `make help` | Список команд |
 
 Перед первым локальным запуском создайте `.venv` и установите зависимости
 по инструкции ниже. Makefile создаёт `.env`, если он отсутствует, и сохраняет
 существующий файл. Зависимости автоматически не устанавливаются.
 
-В dev используется `compose.dev.yaml`: Redis доступен локальному API
-на `127.0.0.1:6379`. `make run` задаёт адреса PostgreSQL и Redis для этой
-инфраструктуры; экспортированные `DATABASE_URL` и `REDIS_URL` имеют приоритет.
-При прямом запуске Uvicorn настройки читаются из `.env`.
+Dev и prod запускаются из независимых файлов:
 
-Порты можно менять: `make dev API_PORT=8001 POSTGRES_PORT=5434 REDIS_PORT=6380`.
-Для prod используется основной `compose.yaml`; API доступен на localhost,
-а Redis — внутри Docker-сети. Dev и prod используют один Compose-проект
-и том БД: перед переключением остановите локальный API через Ctrl+C
-и выполните `make stop`. Ctrl+C после `make dev` останавливает только API;
+- `make dev-infra` читает **только `compose.dev.yaml`**. В нём два сервиса:
+  PostgreSQL (`library-api-dev-postgres`) и Redis (`library-api-dev-redis`).
+  Имена контейнеров фиксированы; сервиса API в dev-файле нет.
+- `make prod` читает **только `compose.yaml`** и запускает API, PostgreSQL
+  и Redis в отдельном проекте `library-api-prod`. PostgreSQL и Redis
+  доступны только внутри prod-сети.
+
+Dev использует проект `library-api` и том `library-api_postgres-data`.
+Prod использует отдельные сеть и том `library-api-prod_postgres-data`.
+Команды остановки одного окружения не затрагивают другое.
+
+`make run` задаёт адреса dev PostgreSQL и Redis; экспортированные
+`DATABASE_URL` и `REDIS_URL` имеют приоритет. При прямом запуске Uvicorn
+настройки читаются из `.env`. Порты можно менять:
+`make dev API_PORT=18001 POSTGRES_PORT=15433 REDIS_PORT=16380`.
+Если dev API и prod API работают одновременно, задайте им разные `API_PORT`.
+Ctrl+C после `make dev` останавливает только локальный API;
 инфраструктуру останавливает `make dev-infra-stop`.
 
 ## Быстрый запуск через Docker Compose
@@ -60,16 +73,16 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Открыть <http://localhost:8000/docs>. Проверка готовности:
-<http://localhost:8000/health>. OpenAPI: <http://localhost:8000/openapi.json>.
+Открыть <http://localhost:18000/docs>. Проверка готовности:
+<http://localhost:18000/health>. OpenAPI: <http://localhost:18000/openapi.json>.
 
 PostgreSQL автоматически создаёт локальную базу `library` при первом запуске
 Compose. API ждёт готовности БД и выполняет `alembic upgrade head`.
 База хранится в Docker volume `postgres-data`,
 а не внутри эфемерного контейнера. Повторный запуск сохраняет данные.
-Redis доступен только внутри Compose; API и PostgreSQL слушают loopback хоста.
+В prod PostgreSQL и Redis доступны только внутри Compose; API слушает loopback хоста.
 Учебные реквизиты БД: пользователь `library`, пароль `library`, база `library`.
-Порт PostgreSQL — 5432, меняется через `POSTGRES_PORT`.
+В dev порт PostgreSQL — 15432, меняется через `POSTGRES_PORT`.
 Для другого порта: `API_PORT=8001 docker compose up --build -d`.
 
 ```bash
@@ -91,8 +104,8 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 python scripts/init_env.py
-docker compose up -d postgres redis
-python -m uvicorn app.main:create_app --factory --reload --no-proxy-headers
+make dev-infra
+python -m uvicorn app.main:create_app --factory --port 18000 --reload --no-proxy-headers
 ```
 
 `requirements.txt` содержит зафиксированные runtime-зависимости, включая
@@ -102,17 +115,17 @@ python -m uvicorn app.main:create_app --factory --reload --no-proxy-headers
 его и не перезаписывает существующий `.env`.
 
 По умолчанию API подключается к
-`postgresql+asyncpg://library:library@127.0.0.1:5432/library`.
+`postgresql+asyncpg://library:library@127.0.0.1:15432/library`.
 Для другого сервера задайте `DATABASE_URL` в `.env`. Если PostgreSQL
 установлен отдельно, заранее создайте пользователя и базу; схемой управляет
-Alembic при запуске API. Команда Compose выше нужна только для БД и Redis.
+Alembic при запуске API. `make dev-infra` выше поднимает только БД и Redis.
 Без `REDIS_URL`
 ограничитель входа работает в памяти процесса. Это режим разработки с одним
 процессом; для нескольких экземпляров нужно общее Redis-хранилище.
 
 В PyCharm выберите интерпретатор `.venv/bin/python`, рабочую директорию
 репозитория и запуск модуля `uvicorn` с аргументами
-`app.main:create_app --factory --reload --no-proxy-headers`.
+`app.main:create_app --factory --port 18000 --reload --no-proxy-headers`.
 
 ## Первые запросы
 
@@ -266,11 +279,14 @@ SQL-запросы строятся ORM с параметрами; пользо�
 
 ```bash
 source .venv/bin/activate
-export TEST_DATABASE_URL=postgresql+asyncpg://library:library@127.0.0.1:5432/postgres
+export TEST_DATABASE_URL=postgresql+asyncpg://library:library@127.0.0.1:15432/postgres
 python -m pytest
 ruff check .
 ruff format --check .
 ```
+
+Ruff проверяет наличие типов аргументов и возвращаемых значений во всём
+Python-коде, включая тесты, примеры и миграции.
 
 `TEST_DATABASE_URL` указывает на служебную БД тестового сервера. Пользователю
 нужно право `CREATEDB` (роль из Compose его имеет). Pytest создаёт отдельную
@@ -285,7 +301,7 @@ E2E входит в обычный запуск Pytest: отдельный пр�
 база PostgreSQL и реальные TCP-запросы. Для ручной проверки уже запущенного сервиса:
 
 ```bash
-python examples/e2e.py --base-url http://127.0.0.1:8000
+python examples/e2e.py --base-url http://127.0.0.1:18000
 ```
 
 Сценарий создаёт уникального тестового пользователя, автора, категорию, книгу,

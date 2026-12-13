@@ -1,8 +1,10 @@
+name: library-api-prod
+
 services:
   api:
     build: .
     ports:
-      - "127.0.0.1:${API_PORT:-8000}:8000"
+      - "127.0.0.1:${API_PORT:-18000}:8000"
     environment:
       JWT_SECRET: ${JWT_SECRET:?Run python scripts/init_env.py first}
       DATABASE_URL: postgresql+asyncpg://library:library@postgres:5432/library
@@ -25,8 +27,6 @@ services:
       POSTGRES_USER: library
       POSTGRES_PASSWORD: library
       POSTGRES_DB: library
-    ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:

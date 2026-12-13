@@ -3,7 +3,7 @@
 from sqlalchemy import select
 
 from app.core.exceptions import NotFound
-from app.crud.base import BaseCRUD
+from app.crud.base import BaseCRUD, PageResult
 from app.models.favorites import Favorite
 
 
@@ -20,7 +20,9 @@ class FavoriteCRUD(BaseCRUD[Favorite]):
             raise NotFound("Favorite not found")
         return favorite
 
-    async def for_user(self, user_id, status, limit, offset) -> dict:
+    async def for_user(
+        self, user_id: int, status: str | None, limit: int, offset: int
+    ) -> PageResult[Favorite]:
         stmt = select(Favorite).where(Favorite.user_id == user_id)
         if status:
             stmt = stmt.where(Favorite.status == status)

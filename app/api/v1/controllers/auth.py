@@ -27,7 +27,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 async def register(
     data: Register,
     usecase: Annotated[RegisterUsecase, Depends(provide(RegisterUsecase))],
-):
+) -> UserOut:
     return await usecase(data)
 
 
@@ -36,7 +36,7 @@ async def login(
     data: Credentials,
     request: Request,
     usecase: Annotated[LoginUsecase, Depends(provide_auth(LoginUsecase))],
-):
+) -> Tokens:
     host = request.client.host if request.client else "local"
     return await usecase(data, host)
 
@@ -48,7 +48,7 @@ async def refresh(
     usecase: Annotated[
         RefreshTokensUsecase, Depends(provide_auth(RefreshTokensUsecase))
     ],
-):
+) -> Tokens:
     return await usecase(data.refresh_token)
 
 
@@ -56,7 +56,7 @@ async def refresh(
 async def me(
     usecase: Annotated[GetProfileUsecase, Depends(GetProfileUsecase)],
     user: CurrentUser,
-):
+) -> UserOut:
     return await usecase(user)
 
 
@@ -67,6 +67,6 @@ async def change_password(
     usecase: Annotated[
         ChangePasswordUsecase, Depends(provide(ChangePasswordUsecase))
     ],
-):
+) -> Response:
     await usecase(data, user)
     return Response(status_code=204)

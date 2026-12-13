@@ -4,6 +4,7 @@ import asyncio
 import os
 
 from sqlalchemy import pool
+from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
@@ -19,7 +20,7 @@ if os.getenv("DATABASE_URL") and not config.attributes.get("connection"):
 target_metadata = Base.metadata
 
 
-def run_migrations(connection):
+def run_migrations(connection: Connection) -> None:
     context.configure(
         connection=connection,
         target_metadata=target_metadata,
@@ -29,7 +30,7 @@ def run_migrations(connection):
         context.run_migrations()
 
 
-async def run_online():
+async def run_online() -> None:
     engine = async_engine_from_config(
         config.get_section(config.config_ini_section),
         prefix="sqlalchemy.",

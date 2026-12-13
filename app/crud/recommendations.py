@@ -1,16 +1,20 @@
 """SQL ranking of unread candidates using caller-provided author weight."""
 
-from sqlalchemy import func, select
+from collections.abc import Sequence
+
+from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Book, Favorite, Review, book_authors, book_categories
 
 
 class RecommendationCRUD:
-    def __init__(self, session: AsyncSession):
-        self.session = session
+    def __init__(self, session: AsyncSession) -> None:
+        self.session: AsyncSession = session
 
-    async def candidates(self, user_id: int, limit: int, author_weight: int):
+    async def candidates(
+        self, user_id: int, limit: int, author_weight: int
+    ) -> Sequence[Row[tuple[Book, int]]]:
         read_books = select(Favorite.book_id).where(
             Favorite.user_id == user_id, Favorite.status == "read"
         )

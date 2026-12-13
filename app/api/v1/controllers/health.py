@@ -13,5 +13,5 @@ router = APIRouter(tags=["Operations"])
 @router.get("/health")
 async def health(
     usecase: Annotated[GetHealthUsecase, Depends(provide(GetHealthUsecase))],
-):
+) -> dict[str, str]:
     return await usecase()

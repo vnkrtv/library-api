@@ -12,7 +12,7 @@ class CategoryCreate(Schema):
 
     @field_validator("name")
     @classmethod
-    def normalize_name(cls, value):
+    def normalize_name(cls, value: str) -> str:
         return value.casefold()
 
 

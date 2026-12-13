@@ -10,7 +10,7 @@ branch_labels = None
 depends_on = None
 
 
-def upgrade():
+def upgrade() -> None:
     op.create_table(
         "t_user",
         sa.Column("id", sa.Integer, primary_key=True),
@@ -139,7 +139,7 @@ def upgrade():
             op.create_index(f"ix_{table}_{column}", table, [column])
 
 
-def downgrade():
+def downgrade() -> None:
     for table in (
         "t_review",
         "t_favorite",

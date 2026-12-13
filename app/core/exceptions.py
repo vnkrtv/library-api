@@ -38,6 +38,6 @@ class Unavailable(ApplicationError):
 
 
 class RateLimited(ApplicationError):
-    def __init__(self, message: str, retry_after: int):
+    def __init__(self, message: str, retry_after: int) -> None:
         super().__init__(message)
-        self.retry_after = retry_after
+        self.retry_after: int = retry_after
