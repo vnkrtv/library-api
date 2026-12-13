@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import select
 
 from app.core.security import hash_token
-from app.models.entities import RefreshSession, User, utcnow
+from app.models import RefreshSession, User, utcnow
 from tests.conftest import PASSWORD, PREFIX
 
 

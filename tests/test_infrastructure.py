@@ -9,17 +9,17 @@ import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
-from fastapi import HTTPException
 from fastapi.routing import APIRoute
 from redis.exceptions import ConnectionError
 from sqlalchemy import inspect as inspect_database
 
 from alembic import command
 from app.core.config import Settings
-from app.db.session import build_engine, migrate
+from app.core.exceptions import RateLimited, Unavailable
+from app.infra.database.session import build_engine, migrate
+from app.infra.redis.rate_limit import LoginLimiter
 from app.main import create_app
-from app.models.entities import Base
-from app.services.rate_limit import LoginLimiter
+from app.models import Base
 
 
 async def test_health_schema_and_async_endpoints(client, app):
@@ -65,25 +65,24 @@ async def test_redis_rate_limit_and_expiry():
     await limiter.check("127.0.0.1")
     keys = await redis.keys("library:login:*")
     assert len(keys) == 1 and 0 < await redis.ttl(keys[0]) <= 60
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(RateLimited) as error:
         await limiter.check("127.0.0.1")
-    assert error.value.status_code == 429
+    assert error.value.retry_after == 60
     await redis.delete(keys[0])
     await limiter.check("127.0.0.1")
     redis.eval = AsyncMock(side_effect=ConnectionError("offline"))
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(Unavailable, match="Login limiter unavailable"):
         await limiter.check("127.0.0.1")
-    assert error.value.status_code == 503
     await redis.aclose()
 
 
 async def test_local_limiter_window():
     limiter = LoginLimiter(1, 60)
-    with patch("app.services.rate_limit.time.monotonic", return_value=100):
+    with patch("app.infra.redis.rate_limit.time.monotonic", return_value=100):
         await limiter.check("client")
-        with pytest.raises(HTTPException):
+        with pytest.raises(RateLimited):
             await limiter.check("client")
-    with patch("app.services.rate_limit.time.monotonic", return_value=161):
+    with patch("app.infra.redis.rate_limit.time.monotonic", return_value=161):
         await limiter.check("client")
         assert len(limiter.entries) == 1
 
@@ -96,7 +95,7 @@ async def test_redis_lifespan(tmp_path):
         database_url=f"sqlite+aiosqlite:///{tmp_path}/redis.db",
         redis_url="redis://localhost:6379/0",
     )
-    with patch("app.main.Redis.from_url", return_value=redis):
+    with patch("app.api.di.application.Redis.from_url", return_value=redis):
         app = create_app(settings)
         async with app.router.lifespan_context(app):
             await app.state.limiter.check("client")

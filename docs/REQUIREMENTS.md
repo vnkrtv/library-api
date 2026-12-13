@@ -6,7 +6,7 @@
 | REST/CRUD и async | Отдельные ресурсы, async def и AsyncSession | `test_health_schema_and_async_endpoints`, CRUD |
 | Автоматическая локальная БД | SQLite, Alembic в lifespan | Все fixtures, E2E, migration test |
 | Миграции | Версия `0001`, upgrade/downgrade | Сравнение metadata, повторный upgrade и downgrade |
-| PEP8, комментарии, декомпозиция | Модули api/core/db/models/schemas/services | Ruff, docstrings и комментарии инвариантов |
+| PEP8, комментарии, декомпозиция | Controllers, usecases, CRUD, DI, models, schemas, infra, core | Ruff, docstrings и комментарии инвариантов |
 | Docker Compose | API + Redis, volume, healthcheck | Статическая проверка; запуск отложен владельцем |
 | README и воспроизводимый запуск | `README.md`, точные зависимости | Локальный запуск и E2E |
 | 3НФ | Отдельные сущности и связующие таблицы | ORM/DDL, FK, UNIQUE, CHECK, тесты каскадов |
@@ -20,6 +20,7 @@
 | Redis и таймеры | TTL лимита входа | fakeredis Lua, истечение окна, сбой Redis |
 | Защита от SQL-инъекций | ORM-параметры и фиксированная сортировка | Инъекция в поиск, валидация логина |
 | Невалидные данные | Pydantic и DB constraints | Параметризованные тесты 422/409 |
+| Слои и транзакции | Usecase → CRUD, явный UnitOfWork | Прямой вызов без HTTP, откат refresh/пароля/commit |
 | E2E | `examples/e2e.py` + `tests/test_e2e.py` | Отдельный Uvicorn, SQLite, TCP |
 
 ## Функциональное покрытие методов

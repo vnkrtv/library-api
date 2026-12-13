@@ -7,7 +7,7 @@ from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
-from app.models.entities import Base
+from app.models import Base
 
 config = context.config
 if os.getenv("DATABASE_URL") and not config.attributes.get("connection"):

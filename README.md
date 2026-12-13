@@ -248,22 +248,46 @@ python examples/e2e.py --base-url http://127.0.0.1:8000
 тестовый пользователь остаётся. Для чистоты используйте отдельную учебную
 БД. При неудаче прогона возможны оставшиеся тестовые записи.
 
-## Структура
+## Архитектура и структура
+
+Код организован по схеме **Controller → Usecase → CRUD → Database**.
+Каждый бизнес-сценарий — отдельный класс с методом `__call__`.
+Зависимости собираются в `api/di`, запись управляется явным `UnitOfWork`.
+Подробный разбор и пример создания книги — [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ```text
 app/
-  api/          # HTTP-обработчики и зависимости
-  core/         # настройки и криптография
-  db/           # async engine, сессии, запуск миграций
-  models/       # SQLAlchemy-модели
-  schemas/      # Pydantic-запросы и ответы
-  services/     # бизнес-логика и запросы
-alembic/        # версионируемые миграции
-tests/          # API, инфраструктура и запуск E2E
-examples/       # самостоятельный HTTP E2E
-scripts/        # генерация локального .env
-docs/           # план, соответствие требованиям, протокол проверки
+  api/
+    v1/controllers/  # HTTP-параметры и вызов сценариев
+    di/              # зависимости приложения и запроса
+    utils/           # HTTP-ошибки и параметры пагинации
+    router.py        # сборка маршрутов
+  usecases/
+    auth/            # register, login, refresh, change_password, ...
+    books/           # create, get, list, update, delete, read
+    authors/         # отдельный модуль на действие
+    categories/
+    favorites/
+    reviews/
+    recommendations/
+  crud/              # запросы к БД, без commit
+  models/            # ORM-модели по сущностям
+  schemas/           # Pydantic DTO по сущностям
+  infra/
+    database/        # engine, сессии, миграции, UnitOfWork
+    redis/           # лимитер
+  core/              # настройки, криптография, ошибки приложения
+  main.py            # фабрика приложения
+alembic/             # версионируемые миграции
+tests/              # API, usecases, транзакции и E2E
+examples/            # самостоятельный HTTP E2E
+scripts/             # генерация локального .env
+docs/                # архитектура, требования и протокол проверки
 ```
+
+Сценарии не зависят от HTTP; контроллеры не содержат SQL. Модели и usecases
+не привязаны к версии API. Встроенный DI FastAPI используется вместо отдельной
+библиотеки. Новые зависимости при рефакторинге не понадобились.
 
 Источники по выбранным техническим решениям:
 [асинхронные тесты FastAPI](https://fastapi.tiangolo.com/advanced/async-tests/),
