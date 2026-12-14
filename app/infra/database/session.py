@@ -16,7 +16,11 @@ from alembic import command
 def build_engine(
     url: str,
 ) -> tuple[AsyncEngine, async_sessionmaker[AsyncSession]]:
-    engine = create_async_engine(url, pool_pre_ping=True)
+    engine = create_async_engine(
+        url,
+        pool_pre_ping=True,
+        connect_args={"server_settings": {"timezone": "UTC"}},
+    )
     return engine, async_sessionmaker(engine, expire_on_commit=False)
 
 

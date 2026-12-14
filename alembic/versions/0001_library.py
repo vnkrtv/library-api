@@ -29,7 +29,7 @@ def upgrade() -> None:
             sa.ForeignKey("t_user.id", ondelete="CASCADE"),
             nullable=False,
         ),
-        sa.Column("expires_at", sa.DateTime, nullable=False),
+        sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
     )
     op.create_table(
         "t_author",
@@ -107,7 +107,12 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.Column("status", sa.String(20), nullable=False),
-        sa.Column("added_at", sa.DateTime, nullable=False),
+        sa.Column(
+            "added_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.func.now(),
+        ),
         sa.UniqueConstraint("user_id", "book_id"),
         sa.CheckConstraint("status IN ('planned', 'reading', 'read')"),
     )
@@ -125,7 +130,12 @@ def upgrade() -> None:
         ),
         sa.Column("rating", sa.Integer, nullable=False),
         sa.Column("text", sa.Text, nullable=False),
-        sa.Column("created_at", sa.DateTime, nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.func.now(),
+        ),
         sa.UniqueConstraint("user_id", "book_id"),
         sa.CheckConstraint("rating BETWEEN 1 AND 5"),
     )

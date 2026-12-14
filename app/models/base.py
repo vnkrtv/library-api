@@ -1,11 +1,11 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy.orm import DeclarativeBase
 
 
 def utcnow() -> datetime:
-    """Timestamps are stored as naive UTC, consistently everywhere."""
-    return datetime.utcnow()
+    """Return a timezone-aware UTC timestamp for persistence."""
+    return datetime.now(timezone.utc)
 
 
 class Base(DeclarativeBase):

@@ -5,6 +5,7 @@ name: library-api
 services:
   postgres:
     image: postgres:16-alpine
+    command: ["postgres", "-c", "timezone=UTC"]
     container_name: library-api-dev-postgres
     environment:
       POSTGRES_USER: library

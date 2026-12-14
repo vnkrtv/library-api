@@ -30,4 +30,4 @@ class RefreshSession(Base):
     user_id: Mapped[int] = mapped_column(
         ForeignKey("t_user.id", ondelete="CASCADE"), index=True
     )
-    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

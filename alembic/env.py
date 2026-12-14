@@ -35,6 +35,7 @@ async def run_online() -> None:
         config.get_section(config.config_ini_section),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args={"server_settings": {"timezone": "UTC"}},
     )
     async with engine.connect() as connection:
         await connection.run_sync(run_migrations)

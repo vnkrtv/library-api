@@ -23,6 +23,7 @@ services:
     restart: unless-stopped
   postgres:
     image: postgres:16-alpine
+    command: ["postgres", "-c", "timezone=UTC"]
     environment:
       POSTGRES_USER: library
       POSTGRES_PASSWORD: library

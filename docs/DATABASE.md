@@ -22,7 +22,7 @@ erDiagram
     t_refresh_session {
         varchar(64) token_hash PK
         integer user_id FK
-        timestamp expires_at
+        timestamptz expires_at
     }
     t_author {
         integer id PK
@@ -57,7 +57,7 @@ erDiagram
         integer user_id FK
         integer book_id FK
         varchar(20) status
-        timestamp added_at
+        timestamptz added_at
     }
     t_review {
         integer id PK
@@ -65,7 +65,7 @@ erDiagram
         integer book_id FK
         integer rating
         text text
-        timestamp created_at
+        timestamptz created_at
     }
 
     t_user ||--o{ t_refresh_session : "user_id"
@@ -85,7 +85,13 @@ erDiagram
 На диаграмме показаны ограничения самой БД: внешние ключи не требуют наличия
 строк в связующих таблицах. API дополнительно требует у книги хотя бы одного
 автора и хотя бы одну категорию. Все поля обязательны на уровне БД, кроме
-`t_author.birth_year` и `t_book.content`. Время хранится в UTC без часового пояса.
+`t_author.birth_year` и `t_book.content`. Время хранится как `TIMESTAMP WITH TIME ZONE` (`timestamptz`);
+приложение создаёт даты в UTC, соединения с PostgreSQL используют UTC.
+`added_at` и `created_at` получают текущее время по умолчанию как в ORM,
+так и при прямой вставке в БД (`now()`). `expires_at` задаётся явно как
+текущее UTC-время плюс срок действия refresh-токена. PostgreSQL хранит
+момент времени; исходное название часового пояса в `timestamptz` не сохраняется.
+
 Служебная таблица `alembic_version` хранит версию схемы и не связана
 с предметными сущностями.
 
