@@ -11,6 +11,7 @@ DEV_COMPOSE := docker compose -f compose.dev.yaml
 export API_PORT POSTGRES_PORT REDIS_PORT
 
 .PHONY: help env check-venv run dev-infra dev-infra-stop dev prod stop logs status
+.PHONY: lint lint-fix format format-check check
 
 help:
 	@printf '%s\n' \
@@ -21,7 +22,12 @@ help:
 	  'make prod            Build and start the complete application in Docker' \
 	  'make stop            Stop prod Compose services, keeping database data' \
 	  'make logs            Follow prod API logs in Docker' \
-	  'make status          Show prod Compose service status'
+	  'make status          Show prod Compose service status' \
+	  'make lint            Run Ruff lint checks' \
+	  'make lint-fix        Apply safe Ruff lint fixes' \
+	  'make format-check    Check code formatting without changes' \
+	  'make format          Format Python code with Ruff' \
+	  'make check           Run lint and formatting checks'
 
 env:
 	@$(PYTHON) scripts/init_env.py
@@ -32,8 +38,6 @@ check-venv:
 	  exit 1; \
 	}
 
-# Defaults match the ports published by compose.dev.yaml.
-# Export DATABASE_URL / REDIS_URL to use another development server.
 run: check-venv env
 	DATABASE_URL="$${DATABASE_URL:-postgresql+asyncpg://library:library@127.0.0.1:$(POSTGRES_PORT)/library}" \
 	REDIS_URL="$${REDIS_URL:-redis://127.0.0.1:$(REDIS_PORT)/0}" \
@@ -49,7 +53,6 @@ dev-infra-stop:
 dev: check-venv dev-infra
 	$(MAKE) run
 
-# The image runs Uvicorn without reload; PostgreSQL and Redis start with it.
 prod: env
 	$(COMPOSE) up -d --build --wait
 
@@ -61,3 +64,17 @@ logs: env
 
 status: env
 	$(COMPOSE) ps
+
+lint: check-venv
+	"$(VENV)/bin/python" -m ruff check .
+
+lint-fix: check-venv
+	"$(VENV)/bin/python" -m ruff check --fix .
+
+format-check: check-venv
+	"$(VENV)/bin/python" -m ruff format --check .
+
+format: check-venv
+	"$(VENV)/bin/python" -m ruff format .
+
+check: lint format-check

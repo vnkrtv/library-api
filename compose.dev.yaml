@@ -1,5 +1,3 @@
-# Standalone development infrastructure; the API runs in the local venv.
-# Retain the project name to reuse the existing PostgreSQL data volume.
 name: library-api
 
 services:
