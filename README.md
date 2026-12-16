@@ -1,5 +1,7 @@
 # Library API — электронная библиотека
 
+[![CI](https://github.com/vnkrtv/library-api/actions/workflows/ci.yml/badge.svg)](https://github.com/vnkrtv/library-api/actions/workflows/ci.yml)
+
 Учебный бэкенд по теме № 9: каталог книг с авторами и категориями,
 личный список чтения, отзывы, рейтинги и персональные рекомендации.
 Python 3.10, FastAPI, Pydantic 2, SQLAlchemy 2, PostgreSQL, Alembic, Redis,
@@ -275,6 +277,18 @@ HTTPS, сетевые ограничения и эксплуатационный
 
 SQL-запросы строятся ORM с параметрами; пользовательский ввод не подставляется
 в SQL-строки. Поля сортировки выбираются из фиксированного списка.
+
+## GitHub CI
+
+Workflow [CI](.github/workflows/ci.yml) запускается при push, pull request
+и вручную через вкладку Actions. Независимые задания проверяют:
+
+- Ruff и форматирование через `make check`.
+- Все тесты Pytest, включая HTTP E2E, с PostgreSQL 16 и порогом покрытия 90%.
+
+Используются Python 3.10 и зависимости из requirements-файлов. Каждый тест
+получает отдельную БД; Redis проверяется через fakeredis. Настраивать секреты
+репозитория или поднимать dev/prod-инфраструктуру для CI не требуется.
 
 ## Проверки
 
