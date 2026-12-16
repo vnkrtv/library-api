@@ -9,12 +9,14 @@ from app.api.v1.controllers import (
     categories,
     favorites,
     health,
+    metrics,
     recommendations,
     reviews,
 )
 
 router = APIRouter()
 router.include_router(health.router)
+router.include_router(metrics.router)
 for resource in (
     auth,
     authors,
